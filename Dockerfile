@@ -4,6 +4,8 @@
 # 3.1.13/3.1.14). Xray's latest release still ships v3.1.5, so there is no
 # newer binary to upgrade to — building from source with a replace directive
 # pins pion/dtls to the fixed v3.1.16 instead.
+# NOTE: go mod tidy is required after the replace — the replace changes the
+# module graph and go.sum is missing entries (e.g. pion/stun) without it.
 # The gateway terminates TLS; the container serves plain WebSocket.
 # UUID comes from the $UUID env var set in the Komuta console (never committed).
 FROM golang:1.27-alpine AS build
@@ -13,6 +15,7 @@ RUN apk add --no-cache git ca-certificates \
 
 WORKDIR /src
 RUN go mod edit -replace github.com/pion/dtls/v3=github.com/pion/dtls/v3@v3.1.16 \
+  && go mod tidy \
   && CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /xray ./main
 
 FROM alpine:latest
